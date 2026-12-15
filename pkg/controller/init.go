@@ -520,7 +520,7 @@ func (c *Controller) InitIPAM() error {
 			continue
 		}
 		portName := ovs.PodNameToPortName(vip.Name, vip.Spec.Namespace, provider)
-		if _, _, _, err = c.ipam.GetStaticAddress(vip.Name, portName, vip.Status.V4ip, &vip.Status.Mac, vip.Spec.Subnet, true); err != nil {
+		if _, _, _, err = c.ipam.GetStaticAddress(vip.Name, portName, util.GetStringIP(vip.Status.V4ip, vip.Status.V6ip), &vip.Status.Mac, vip.Spec.Subnet, true); err != nil {
 			klog.Errorf("failed to init ipam from vip cr %s: %v", vip.Name, err)
 		}
 	}
@@ -538,16 +538,8 @@ func (c *Controller) InitIPAM() error {
 		}
 	}
 
-	klog.Infof("Init IPAM from ovn EIP CR")
-	oeips, err := c.ovnEipsLister.List(labels.Everything())
-	if err != nil {
-		klog.Errorf("failed to list ovn eips: %v", err)
+	if err = c.initIPAMFromOvnEips(); err != nil {
 		return err
-	}
-	for _, oeip := range oeips {
-		if _, _, _, err = c.ipam.GetStaticAddress(oeip.Name, oeip.Name, oeip.Status.V4Ip, &oeip.Status.MacAddress, oeip.Spec.ExternalSubnet, true); err != nil {
-			klog.Errorf("failed to init ipam from ovn eip cr %s: %v", oeip.Name, err)
-		}
 	}
 
 	klog.Infof("Init IPAM from node annotation")
@@ -1087,4 +1079,28 @@ func hasAllocatedAnnotation(pod *v1.Pod) bool {
 		}
 	}
 	return false
+}
+
+// initIPAMFromOvnEips re-reserves the addresses of existing OVN EIPs in IPAM
+// at controller start. Both families are reserved: a v6-only EIP (for example
+// a VPC's lrp on an external IPv6 subnet) has no V4Ip, and reserving only V4Ip
+// left its IPv6 address free to be handed out again after a restart.
+func (c *Controller) initIPAMFromOvnEips() error {
+	klog.Infof("Init IPAM from ovn EIP CR")
+	oeips, err := c.ovnEipsLister.List(labels.Everything())
+	if err != nil {
+		klog.Errorf("failed to list ovn eips: %v", err)
+		return err
+	}
+	for _, oeip := range oeips {
+		ip := util.GetStringIP(oeip.Status.V4Ip, oeip.Status.V6Ip)
+		if ip == "" {
+			klog.Infof("ovn eip cr %s has no address yet, nothing to reserve", oeip.Name)
+			continue
+		}
+		if _, _, _, err = c.ipam.GetStaticAddress(oeip.Name, oeip.Name, ip, &oeip.Status.MacAddress, oeip.Spec.ExternalSubnet, true); err != nil {
+			klog.Errorf("failed to init ipam from ovn eip cr %s: %v", oeip.Name, err)
+		}
+	}
+	return nil
 }
