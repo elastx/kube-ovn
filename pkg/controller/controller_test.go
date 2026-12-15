@@ -94,6 +94,7 @@ func alwaysReady() bool { return true }
 // FakeControllerOptions holds optional parameters for creating a fake controller
 type FakeControllerOptions struct {
 	Vips               []*kubeovnv1.Vip
+	OvnEips            []*kubeovnv1.OvnEip
 	Subnets            []*kubeovnv1.Subnet
 	Vpcs               []*kubeovnv1.Vpc
 	VpcNatGateways     []*kubeovnv1.VpcNatGateway
@@ -206,6 +207,11 @@ func newFakeControllerWithOptions(t *testing.T, opts *FakeControllerOptions) (*f
 			return nil, err
 		}
 	}
+	for _, oeip := range opts.OvnEips {
+		if _, err := kubeovnClient.KubeovnV1().OvnEips().Create(t.Context(), oeip, metav1.CreateOptions{}); err != nil {
+			return nil, err
+		}
+	}
 
 	// Create informer factories
 	kubeInformerFactory := informers.NewSharedInformerFactoryWithOptions(kubeClient, 0,
@@ -245,6 +251,7 @@ func newFakeControllerWithOptions(t *testing.T, opts *FakeControllerOptions) (*f
 	providerNetworkInformer := kubeovnInformerFactory.Kubeovn().V1().ProviderNetworks()
 	ippoolInformer := kubeovnInformerFactory.Kubeovn().V1().IPPools()
 	vipInformer := kubeovnInformerFactory.Kubeovn().V1().Vips()
+	ovnEipInformer := kubeovnInformerFactory.Kubeovn().V1().OvnEips()
 
 	fakeInformers := &fakeControllerInformers{
 		vpcInformer:       vpcInformer,
@@ -279,6 +286,8 @@ func newFakeControllerWithOptions(t *testing.T, opts *FakeControllerOptions) (*f
 		subnetSynced:              alwaysReady,
 		virtualIpsLister:          vipInformer.Lister(),
 		virtualIpsSynced:          alwaysReady,
+		ovnEipsLister:             ovnEipInformer.Lister(),
+		ovnEipSynced:              alwaysReady,
 		ippoolLister:              ippoolInformer.Lister(),
 		ippoolSynced:              alwaysReady,
 		ipsLister:                 ipInformer.Lister(),
