@@ -21,7 +21,12 @@ import (
 )
 
 func (c *Controller) enqueueAddOvnDnatRule(obj any) {
-	key := cache.MetaObjectToName(obj.(*kubeovnv1.OvnDnatRule)).String()
+	dnat := obj.(*kubeovnv1.OvnDnatRule)
+	key := cache.MetaObjectToName(dnat).String()
+	// A terminating object reconciles via the update queue for cleanup (handleAdd skips it; resync=0).
+	if enqueueUpdateIfTerminatingWithFinalizer(c.updateOvnDnatRuleQueue, key, "ovn dnat", dnat.DeletionTimestamp, dnat.GetFinalizers()) {
+		return
+	}
 	klog.Infof("enqueue add ovn dnat %s", key)
 	c.addOvnDnatRuleQueue.Add(key)
 }
@@ -29,14 +34,7 @@ func (c *Controller) enqueueAddOvnDnatRule(obj any) {
 func (c *Controller) enqueueUpdateOvnDnatRule(oldObj, newObj any) {
 	newDnat := newObj.(*kubeovnv1.OvnDnatRule)
 	key := cache.MetaObjectToName(newDnat).String()
-	if !newDnat.DeletionTimestamp.IsZero() {
-		if len(newDnat.GetFinalizers()) == 0 {
-			// avoid delete twice
-			return
-		}
-		// DNAT with finalizer should be handled in updateOvnDnatRuleQueue
-		klog.Infof("enqueue update (deleting) ovn dnat %s", key)
-		c.updateOvnDnatRuleQueue.Add(key)
+	if enqueueUpdateIfTerminatingWithFinalizer(c.updateOvnDnatRuleQueue, key, "ovn dnat", newDnat.DeletionTimestamp, newDnat.GetFinalizers()) {
 		return
 	}
 	oldDnat := oldObj.(*kubeovnv1.OvnDnatRule)
@@ -544,13 +542,13 @@ func (c *Controller) patchOvnDnatStatus(key, vpcName, v4Eip, v6Eip, internalV4Ip
 		needUpdateLabel = true
 		dnat.Labels = map[string]string{
 			util.EipV4IpLabel: v4Eip,
-			util.EipV6IpLabel: v6Eip,
+			util.EipV6IpLabel: util.IPv6ToLabelValue(v6Eip),
 		}
-	} else if dnat.Labels[util.EipV4IpLabel] != v4Eip || dnat.Labels[util.EipV6IpLabel] != v6Eip {
+	} else if dnat.Labels[util.EipV4IpLabel] != v4Eip || dnat.Labels[util.EipV6IpLabel] != util.IPv6ToLabelValue(v6Eip) {
 		op = "replace"
 		needUpdateLabel = true
 		dnat.Labels[util.EipV4IpLabel] = v4Eip
-		dnat.Labels[util.EipV6IpLabel] = v6Eip
+		dnat.Labels[util.EipV6IpLabel] = util.IPv6ToLabelValue(v6Eip)
 	}
 	if needUpdateLabel {
 		patchPayloadTemplate := `[{ "op": "%s", "path": "/metadata/labels", "value": %s }]`
