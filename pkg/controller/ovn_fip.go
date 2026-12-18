@@ -201,11 +201,18 @@ func (c *Controller) handleAddOvnFip(key string) error {
 		stateless = (c.ExternalGatewayType == kubeovnv1.GWDistributedType)
 	}
 	options := map[string]string{"stateless": strconv.FormatBool(stateless)}
+	gwPort, err := c.natGatewayPort(vpcName, cachedEip)
+	if err != nil {
+		return err
+	}
 
 	// support v4:v4
 	if v4IP != "" && v4Eip != "" {
 		if err = c.OVNNbClient.AddNat(vpcName, ovnnb.NATTypeDNATAndSNAT, v4Eip, v4IP, mac, cachedFip.Spec.IPName, options); err != nil {
 			klog.Errorf("failed to create v4:v4 fip, %v", err)
+			return err
+		}
+		if err = c.setNatGatewayPort(gwPort, vpcName, ovnnb.NATTypeDNATAndSNAT, v4Eip, v4IP); err != nil {
 			return err
 		}
 	}
@@ -216,6 +223,9 @@ func (c *Controller) handleAddOvnFip(key string) error {
 			klog.Errorf("failed to create v6:v6 fip, %v", err)
 			return err
 		}
+		if err = c.setNatGatewayPort(gwPort, vpcName, ovnnb.NATTypeDNATAndSNAT, v6Eip, v6IP); err != nil {
+			return err
+		}
 	}
 
 	// support v4:v6
@@ -224,12 +234,18 @@ func (c *Controller) handleAddOvnFip(key string) error {
 			klog.Errorf("failed to create v4:v6 fip, %v", err)
 			return err
 		}
+		if err = c.setNatGatewayPort(gwPort, vpcName, ovnnb.NATTypeDNATAndSNAT, v6Eip, v4IP); err != nil {
+			return err
+		}
 	}
 
 	// support v6:v4
 	if v6IP != "" && v4IP == "" && v6Eip == "" && v4Eip != "" {
 		if err = c.OVNNbClient.AddNat(vpcName, ovnnb.NATTypeDNATAndSNAT, v4Eip, v6IP, mac, cachedFip.Spec.IPName, options); err != nil {
 			klog.Errorf("failed to create v6:v4 fip, %v", err)
+			return err
+		}
+		if err = c.setNatGatewayPort(gwPort, vpcName, ovnnb.NATTypeDNATAndSNAT, v4Eip, v6IP); err != nil {
 			return err
 		}
 	}

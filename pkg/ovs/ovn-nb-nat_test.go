@@ -1012,6 +1012,68 @@ func (suite *OvnClientTestSuite) testAddNat() {
 	})
 }
 
+func (suite *OvnClientTestSuite) testSetNatGatewayPort() {
+	t := suite.T()
+	t.Parallel()
+
+	nbClient := suite.ovnNBClient
+	lrName := "test-set-nat-gw-port-lr"
+	transitLrp := "test-set-nat-gw-port-lr-transit"
+	otherLrp := "test-set-nat-gw-port-lr-transit-v6"
+	poolIP := "198.51.100.7"
+	logicalIP := "10.250.0.7"
+	snatCIDR := "10.250.0.0/24"
+
+	require.NoError(t, nbClient.CreateLogicalRouter(lrName))
+	require.NoError(t, nbClient.CreateLogicalRouterPort(lrName, transitLrp, "00:00:00:00:10:10", []string{"100.64.10.10/24"}))
+	require.NoError(t, nbClient.CreateLogicalRouterPort(lrName, otherLrp, "00:00:00:00:10:66", []string{"2001:db8:1ff::10/64"}))
+	transit, err := nbClient.GetLogicalRouterPort(transitLrp, false)
+	require.NoError(t, err)
+	other, err := nbClient.GetLogicalRouterPort(otherLrp, false)
+	require.NoError(t, err)
+
+	gatewayPort := func(natType, externalIP, logicalIP string) *string {
+		nat, err := nbClient.GetNat(lrName, natType, externalIP, logicalIP, false)
+		require.NoError(t, err)
+		return nat.GatewayPort
+	}
+
+	t.Run("set on a dnat_and_snat rule", func(t *testing.T) {
+		require.NoError(t, nbClient.AddNat(lrName, ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP, "00:00:00:00:aa:07", "vm1", nil))
+		require.Nil(t, gatewayPort(ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP))
+
+		require.NoError(t, nbClient.SetNatGatewayPort(lrName, ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP, transitLrp))
+		got := gatewayPort(ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP)
+		require.NotNil(t, got)
+		require.Equal(t, transit.UUID, *got)
+	})
+
+	t.Run("idempotent, then moved to another port, then cleared", func(t *testing.T) {
+		require.NoError(t, nbClient.SetNatGatewayPort(lrName, ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP, transitLrp))
+		require.Equal(t, transit.UUID, *gatewayPort(ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP))
+
+		require.NoError(t, nbClient.SetNatGatewayPort(lrName, ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP, otherLrp))
+		require.Equal(t, other.UUID, *gatewayPort(ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP))
+
+		require.NoError(t, nbClient.SetNatGatewayPort(lrName, ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP, ""))
+		require.Nil(t, gatewayPort(ovnnb.NATTypeDNATAndSNAT, poolIP, logicalIP))
+	})
+
+	t.Run("set on a snat rule", func(t *testing.T) {
+		require.NoError(t, nbClient.AddNat(lrName, ovnnb.NATTypeSNAT, "198.51.100.8", snatCIDR, "", "", nil))
+		require.NoError(t, nbClient.SetNatGatewayPort(lrName, ovnnb.NATTypeSNAT, "198.51.100.8", snatCIDR, transitLrp))
+		require.Equal(t, transit.UUID, *gatewayPort(ovnnb.NATTypeSNAT, "198.51.100.8", snatCIDR))
+	})
+
+	t.Run("missing nat rule", func(t *testing.T) {
+		require.Error(t, nbClient.SetNatGatewayPort(lrName, ovnnb.NATTypeSNAT, "198.51.100.9", snatCIDR, transitLrp))
+	})
+
+	t.Run("missing router port", func(t *testing.T) {
+		require.Error(t, nbClient.SetNatGatewayPort(lrName, ovnnb.NATTypeSNAT, "198.51.100.8", snatCIDR, "no-such-lrp"))
+	})
+}
+
 func (suite *OvnClientTestSuite) testGetNATByUUID() {
 	t := suite.T()
 	t.Parallel()
