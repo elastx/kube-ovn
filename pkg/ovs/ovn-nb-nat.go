@@ -45,6 +45,40 @@ func (c *OVNNbClient) AddNat(lrName, natType, externalIP, logicalIP, logicalMac,
 	return c.CreateNats(lrName, nat)
 }
 
+// SetNatGatewayPort points the nat rule at the distributed gateway port
+// lrpName (NAT.gateway_port); an empty lrpName clears it. ovn-northd needs it
+// when the router has more than one distributed gateway port and externalIP
+// lies in none of their networks: without it northd drops the rule ("Unable
+// to determine gateway_port for NAT"). The rule must exist.
+func (c *OVNNbClient) SetNatGatewayPort(lrName, natType, externalIP, logicalIP, lrpName string) error {
+	nat, err := c.GetNat(lrName, natType, externalIP, logicalIP, false)
+	if err != nil {
+		klog.Error(err)
+		return err
+	}
+
+	var want *string
+	if lrpName != "" {
+		lrp, err := c.GetLogicalRouterPort(lrpName, false)
+		if err != nil {
+			klog.Error(err)
+			return err
+		}
+		want = &lrp.UUID
+	}
+	if (nat.GatewayPort == nil && want == nil) ||
+		(nat.GatewayPort != nil && want != nil && *nat.GatewayPort == *want) {
+		return nil
+	}
+
+	nat.GatewayPort = want
+	if err = c.UpdateNat(nat, &nat.GatewayPort); err != nil {
+		klog.Error(err)
+		return fmt.Errorf("set gateway port %q of nat 'type %s external ip %s logical ip %s': %w", lrpName, natType, externalIP, logicalIP, err)
+	}
+	return nil
+}
+
 // CreateNats create several logical router nat rule once
 func (c *OVNNbClient) CreateNats(lrName string, nats ...*ovnnb.NAT) error {
 	if len(nats) == 0 {

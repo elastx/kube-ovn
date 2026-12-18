@@ -138,6 +138,12 @@ const (
 	ServiceExternalIPFromSubnetAnnotation = "ovn.kubernetes.io/service_external_ip_from_subnet"
 	ServiceHealthCheck                    = "ovn.kubernetes.io/service_health_check"
 
+	// NatGatewaySubnetAnnotation, on an external Subnet, names the external Subnet
+	// whose VPC router port the NAT rules of this Subnet's OvnEips leave through
+	// (OVN NAT.gateway_port): for address pools routed to the router from outside
+	// every router port's network.
+	NatGatewaySubnetAnnotation = "ovn.kubernetes.io/nat_gateway_subnet"
+
 	ProtocolTCP  = "tcp"
 	ProtocolUDP  = "udp"
 	ProtocolSCTP = "sctp"

@@ -3216,6 +3216,20 @@ func (mr *MockNATMockRecorder) NatExists(lrName, natType, externalIP, logicalIP 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NatExists", reflect.TypeOf((*MockNAT)(nil).NatExists), lrName, natType, externalIP, logicalIP)
 }
 
+// SetNatGatewayPort mocks base method.
+func (m *MockNAT) SetNatGatewayPort(lrName, natType, externalIP, logicalIP, lrpName string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetNatGatewayPort", lrName, natType, externalIP, logicalIP, lrpName)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetNatGatewayPort indicates an expected call of SetNatGatewayPort.
+func (mr *MockNATMockRecorder) SetNatGatewayPort(lrName, natType, externalIP, logicalIP, lrpName any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetNatGatewayPort", reflect.TypeOf((*MockNAT)(nil).SetNatGatewayPort), lrName, natType, externalIP, logicalIP, lrpName)
+}
+
 // UpdateDnatAndSnat mocks base method.
 func (m *MockNAT) UpdateDnatAndSnat(lrName, externalIP, logicalIP, lspName, externalMac, gatewayType string) error {
 	m.ctrl.T.Helper()
@@ -5539,14 +5553,6 @@ func (mr *MockNbClientMockRecorder) PortGroupSetPorts(pgName, ports any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PortGroupSetPorts", reflect.TypeOf((*MockNbClient)(nil).PortGroupSetPorts), pgName, ports)
 }
 
-// ReconcileGatewayChassises mocks base method.
-func (m *MockNbClient) ReconcileGatewayChassises(lrpName string, chassises []string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ReconcileGatewayChassises", lrpName, chassises)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
 // PrepareNetworkPolicyACLSampling mocks base method.
 func (m *MockNbClient) PrepareNetworkPolicyACLSampling(pgName, namespace, name, uid string) (*ovs.NetworkPolicySamplingRequest, error) {
 	m.ctrl.T.Helper()
@@ -5570,16 +5576,24 @@ func (m *MockNbClient) ReconcileACLSampling(config aclsampling.ControllerConfig)
 	return ret0
 }
 
-// ReconcileGatewayChassises indicates an expected call of ReconcileGatewayChassises.
-func (mr *MockNbClientMockRecorder) ReconcileGatewayChassises(lrpName, chassises any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReconcileGatewayChassises", reflect.TypeOf((*MockNbClient)(nil).ReconcileGatewayChassises), lrpName, chassises)
-}
-
 // ReconcileACLSampling indicates an expected call of ReconcileACLSampling.
 func (mr *MockNbClientMockRecorder) ReconcileACLSampling(config any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReconcileACLSampling", reflect.TypeOf((*MockNbClient)(nil).ReconcileACLSampling), config)
+}
+
+// ReconcileGatewayChassises mocks base method.
+func (m *MockNbClient) ReconcileGatewayChassises(lrpName string, chassises []string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReconcileGatewayChassises", lrpName, chassises)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ReconcileGatewayChassises indicates an expected call of ReconcileGatewayChassises.
+func (mr *MockNbClientMockRecorder) ReconcileGatewayChassises(lrpName, chassises any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReconcileGatewayChassises", reflect.TypeOf((*MockNbClient)(nil).ReconcileGatewayChassises), lrpName, chassises)
 }
 
 // ReconcilePortDHCPOptions mocks base method.
@@ -5930,6 +5944,20 @@ func (m *MockNbClient) SetLsDnatModDlDst(enabled bool) error {
 func (mr *MockNbClientMockRecorder) SetLsDnatModDlDst(enabled any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetLsDnatModDlDst", reflect.TypeOf((*MockNbClient)(nil).SetLsDnatModDlDst), enabled)
+}
+
+// SetNatGatewayPort mocks base method.
+func (m *MockNbClient) SetNatGatewayPort(lrName, natType, externalIP, logicalIP, lrpName string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetNatGatewayPort", lrName, natType, externalIP, logicalIP, lrpName)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetNatGatewayPort indicates an expected call of SetNatGatewayPort.
+func (mr *MockNbClientMockRecorder) SetNatGatewayPort(lrName, natType, externalIP, logicalIP, lrpName any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetNatGatewayPort", reflect.TypeOf((*MockNbClient)(nil).SetNatGatewayPort), lrName, natType, externalIP, logicalIP, lrpName)
 }
 
 // SetNetPolACLLog mocks base method.

@@ -973,6 +973,10 @@ func (suite *OvnClientTestSuite) Test_AddNat() {
 	suite.testAddNat()
 }
 
+func (suite *OvnClientTestSuite) Test_SetNatGatewayPort() {
+	suite.testSetNatGatewayPort()
+}
+
 func (suite *OvnClientTestSuite) Test_GetNATByUUID() {
 	suite.testGetNATByUUID()
 }
